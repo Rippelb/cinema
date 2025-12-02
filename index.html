@@ -3,163 +3,49 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cinema PHP - Sistema de Reservas</title>
+    <title>🐱 Gatinhos Dançando 💃</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <!-- Tela de Login -->
-    <div id="login-screen" class="screen active">
-        <div class="login-container">
-            <div class="login-box">
-                <div class="cinema-icon">🎬</div>
-                <h1>Cinema PHP</h1>
-                <p class="subtitle">Sistema de Reservas</p>
-                
-                <form id="login-form">
-                    <div class="input-group">
-                        <label for="username">Usuário</label>
-                        <input type="text" id="username" name="username" required placeholder="Digite seu usuário">
-                    </div>
-                    
-                    <div class="input-group">
-                        <label for="password">Senha</label>
-                        <input type="password" id="password" name="password" required placeholder="Digite sua senha">
-                    </div>
-                    
-                    <button type="submit" class="btn-primary">Entrar</button>
-                </form>
-                
-                <div class="login-footer">
-                    <p>Não tem conta? <a href="#" id="register-link">Cadastre-se</a></p>
-                </div>
+    <div class="background-animation"></div>
+    
+    <header class="header">
+        <h1 class="title">🐱 Gatinhos Dançando 💃</h1>
+        <p class="subtitle">O lugar mais fofo da internet!</p>
+    </header>
+
+    <div class="container">
+        <div class="cats-stage" id="cats-stage">
+            <!-- Gatinhos serão gerados aqui -->
+        </div>
+
+        <div class="controls">
+            <button class="btn" id="add-cat">Adicionar Gatinho 🐱</button>
+            <button class="btn" id="change-music">Trocar Música 🎵</button>
+            <button class="btn" id="party-mode">Modo Festa 🎉</button>
+            <button class="btn danger" id="remove-all">Remover Todos 😿</button>
+        </div>
+
+        <div class="music-info">
+            <div class="now-playing">
+                <span class="label">🎵 Tocando agora:</span>
+                <span class="song-name" id="song-name">Cat Dance Mix</span>
+            </div>
+        </div>
+
+        <div class="stats">
+            <div class="stat-item">
+                <span class="stat-number" id="cat-count">0</span>
+                <span class="stat-label">Gatinhos Dançando</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-number" id="dance-moves">0</span>
+                <span class="stat-label">Passos de Dança</span>
             </div>
         </div>
     </div>
 
-    <!-- Tela de Seleção de Salas -->
-    <div id="rooms-screen" class="screen">
-        <div class="rooms-container">
-            <header class="cinema-header">
-                <div class="header-content">
-                    <h1>🎬 Escolha a Sala</h1>
-                    <div class="user-info">
-                        <span id="current-user-rooms">Usuário</span>
-                        <button id="logout-btn-rooms" class="btn-logout">Sair</button>
-                    </div>
-                </div>
-            </header>
-
-            <div class="rooms-grid" id="rooms-grid">
-                <!-- Salas serão geradas aqui via JavaScript -->
-            </div>
-        </div>
-    </div>
-
-    <!-- Tela da Sala de Cinema -->
-    <div id="cinema-screen" class="screen">
-        <div class="cinema-container">
-            <header class="cinema-header">
-                <div class="header-content">
-                    <div class="header-left">
-                        <button id="back-to-rooms" class="btn-back">← Voltar</button>
-                        <h1 id="room-title">🎬 Sala de Cinema</h1>
-                    </div>
-                    <div class="user-info">
-                        <span id="current-user">Usuário</span>
-                        <button id="logout-btn" class="btn-logout">Sair</button>
-                    </div>
-                </div>
-            </header>
-
-            <div class="room-info-card" id="room-info-card">
-                <!-- Informações da sala serão exibidas aqui -->
-            </div>
-
-            <div class="cinema-content">
-                <div class="screen-indicator">
-                    <div class="screen-display">TELA</div>
-                </div>
-
-                <div class="seats-container" id="seats-container">
-                    <!-- Poltronas serão geradas aqui via JavaScript -->
-                </div>
-
-                <div class="legend">
-                    <div class="legend-item">
-                        <div class="seat-demo available"></div>
-                        <span>Disponível</span>
-                    </div>
-                    <div class="legend-item">
-                        <div class="seat-demo occupied"></div>
-                        <span>Ocupada</span>
-                    </div>
-                    <div class="legend-item">
-                        <div class="seat-demo selected"></div>
-                        <span>Selecionada</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Modal de Confirmação -->
-    <div id="confirmation-modal" class="modal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2>Confirmar Reserva</h2>
-                <button class="close-modal" id="close-modal">&times;</button>
-            </div>
-            <div class="modal-body">
-                <div class="selected-seats-list" id="selected-seats-list">
-                    <!-- Lista de poltronas selecionadas -->
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button class="btn-cancel" id="btn-cancel">Cancelar</button>
-                <button class="btn-buy" id="btn-buy">Comprar (<span id="total-seats">0</span>)</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Modal do Jogo (Desafio) -->
-    <div id="game-modal" class="modal">
-        <div class="modal-content game-modal-content">
-            <div class="game-header">
-                <h2>Teste para ver se vc é nigga 🐵</h2>
-            </div>
-            <div class="game-body">
-                <p class="game-instruction">Vença o jogo da velha para completar sua compra!</p>
-                
-                <div class="game-board" id="game-board">
-                    <div class="game-cell" data-index="0"></div>
-                    <div class="game-cell" data-index="1"></div>
-                    <div class="game-cell" data-index="2"></div>
-                    <div class="game-cell" data-index="3"></div>
-                    <div class="game-cell" data-index="4"></div>
-                    <div class="game-cell" data-index="5"></div>
-                    <div class="game-cell" data-index="6"></div>
-                    <div class="game-cell" data-index="7"></div>
-                    <div class="game-cell" data-index="8"></div>
-                </div>
-
-                <div class="game-status" id="game-status">Sua vez! (X)</div>
-                <button class="btn-reset-game" id="btn-reset-game">Reiniciar Jogo</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Mensagem de Aprovação -->
-    <div id="approval-overlay" class="approval-overlay">
-        <div class="approval-text">Você foi aprovado! 🧑</div>
-    </div>
-
-    <!-- Canvas para Confetes -->
-    <canvas id="confetti-canvas"></canvas>
-
-    <!-- Overlay de Cancelamento -->
-    <div id="cancel-overlay" class="cancel-overlay">
-        <div class="cancel-text">N1GG4</div>
-    </div>
+    <div class="emoji-rain" id="emoji-rain"></div>
 
     <script src="scripts.js"></script>
 </body>
