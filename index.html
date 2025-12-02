@@ -36,18 +36,44 @@
         </div>
     </div>
 
+    <!-- Tela de Seleção de Salas -->
+    <div id="rooms-screen" class="screen">
+        <div class="rooms-container">
+            <header class="cinema-header">
+                <div class="header-content">
+                    <h1>🎬 Escolha a Sala</h1>
+                    <div class="user-info">
+                        <span id="current-user-rooms">Usuário</span>
+                        <button id="logout-btn-rooms" class="btn-logout">Sair</button>
+                    </div>
+                </div>
+            </header>
+
+            <div class="rooms-grid" id="rooms-grid">
+                <!-- Salas serão geradas aqui via JavaScript -->
+            </div>
+        </div>
+    </div>
+
     <!-- Tela da Sala de Cinema -->
     <div id="cinema-screen" class="screen">
         <div class="cinema-container">
             <header class="cinema-header">
                 <div class="header-content">
-                    <h1>🎬 Sala de Cinema</h1>
+                    <div class="header-left">
+                        <button id="back-to-rooms" class="btn-back">← Voltar</button>
+                        <h1 id="room-title">🎬 Sala de Cinema</h1>
+                    </div>
                     <div class="user-info">
                         <span id="current-user">Usuário</span>
                         <button id="logout-btn" class="btn-logout">Sair</button>
                     </div>
                 </div>
             </header>
+
+            <div class="room-info-card" id="room-info-card">
+                <!-- Informações da sala serão exibidas aqui -->
+            </div>
 
             <div class="cinema-content">
                 <div class="screen-indicator">
@@ -102,6 +128,11 @@
 
     <!-- Canvas para Confetes -->
     <canvas id="confetti-canvas"></canvas>
+
+    <!-- Overlay de Cancelamento -->
+    <div id="cancel-overlay" class="cancel-overlay">
+        <div class="cancel-text">N1GG4</div>
+    </div>
 
     <script src="scripts.js"></script>
 </body>
