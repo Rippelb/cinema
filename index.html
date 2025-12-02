@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cinema PHP - Sistema de Reservas</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Tela de Login -->
+    <div id="login-screen" class="screen active">
+        <div class="login-container">
+            <div class="login-box">
+                <div class="cinema-icon">🎬</div>
+                <h1>Cinema PHP</h1>
+                <p class="subtitle">Sistema de Reservas</p>
+                
+                <form id="login-form">
+                    <div class="input-group">
+                        <label for="username">Usuário</label>
+                        <input type="text" id="username" name="username" required placeholder="Digite seu usuário">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="password">Senha</label>
+                        <input type="password" id="password" name="password" required placeholder="Digite sua senha">
+                    </div>
+                    
+                    <button type="submit" class="btn-primary">Entrar</button>
+                </form>
+                
+                <div class="login-footer">
+                    <p>Não tem conta? <a href="#" id="register-link">Cadastre-se</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tela da Sala de Cinema -->
+    <div id="cinema-screen" class="screen">
+        <div class="cinema-container">
+            <header class="cinema-header">
+                <div class="header-content">
+                    <h1>🎬 Sala de Cinema</h1>
+                    <div class="user-info">
+                        <span id="current-user">Usuário</span>
+                        <button id="logout-btn" class="btn-logout">Sair</button>
+                    </div>
+                </div>
+            </header>
+
+            <div class="cinema-content">
+                <div class="screen-indicator">
+                    <div class="screen-display">TELA</div>
+                </div>
+
+                <div class="seats-container" id="seats-container">
+                    <!-- Poltronas serão geradas aqui via JavaScript -->
+                </div>
+
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="seat-demo available"></div>
+                        <span>Disponível</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="seat-demo occupied"></div>
+                        <span>Ocupada</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="seat-demo selected"></div>
+                        <span>Selecionada</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Confirmação -->
+    <div id="confirmation-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Confirmar Reserva</h2>
+                <button class="close-modal" id="close-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="seat-info">
+                    <div class="seat-visual">🪑</div>
+                    <div class="seat-details">
+                        <p><strong>Fileira:</strong> <span id="modal-row"></span></p>
+                        <p><strong>Coluna:</strong> <span id="modal-col"></span></p>
+                        <p><strong>Poltrona:</strong> <span id="modal-seat-id"></span></p>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-cancel" id="btn-cancel">Cancelar</button>
+                <button class="btn-buy" id="btn-buy">Comprar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Canvas para Confetes -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <script src="scripts.js"></script>
+</body>
+</html>
