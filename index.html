@@ -110,20 +110,47 @@
                 <button class="close-modal" id="close-modal">&times;</button>
             </div>
             <div class="modal-body">
-                <div class="seat-info">
-                    <div class="seat-visual">🪑</div>
-                    <div class="seat-details">
-                        <p><strong>Fileira:</strong> <span id="modal-row"></span></p>
-                        <p><strong>Coluna:</strong> <span id="modal-col"></span></p>
-                        <p><strong>Poltrona:</strong> <span id="modal-seat-id"></span></p>
-                    </div>
+                <div class="selected-seats-list" id="selected-seats-list">
+                    <!-- Lista de poltronas selecionadas -->
                 </div>
             </div>
             <div class="modal-footer">
                 <button class="btn-cancel" id="btn-cancel">Cancelar</button>
-                <button class="btn-buy" id="btn-buy">Comprar</button>
+                <button class="btn-buy" id="btn-buy">Comprar (<span id="total-seats">0</span>)</button>
             </div>
         </div>
+    </div>
+
+    <!-- Modal do Jogo (Desafio) -->
+    <div id="game-modal" class="modal">
+        <div class="modal-content game-modal-content">
+            <div class="game-header">
+                <h2>Teste para ver se vc é nigga 🐵</h2>
+            </div>
+            <div class="game-body">
+                <p class="game-instruction">Vença o jogo da velha para completar sua compra!</p>
+                
+                <div class="game-board" id="game-board">
+                    <div class="game-cell" data-index="0"></div>
+                    <div class="game-cell" data-index="1"></div>
+                    <div class="game-cell" data-index="2"></div>
+                    <div class="game-cell" data-index="3"></div>
+                    <div class="game-cell" data-index="4"></div>
+                    <div class="game-cell" data-index="5"></div>
+                    <div class="game-cell" data-index="6"></div>
+                    <div class="game-cell" data-index="7"></div>
+                    <div class="game-cell" data-index="8"></div>
+                </div>
+
+                <div class="game-status" id="game-status">Sua vez! (X)</div>
+                <button class="btn-reset-game" id="btn-reset-game">Reiniciar Jogo</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mensagem de Aprovação -->
+    <div id="approval-overlay" class="approval-overlay">
+        <div class="approval-text">Você foi aprovado! 🧑</div>
     </div>
 
     <!-- Canvas para Confetes -->
