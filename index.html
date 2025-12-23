@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <title>O que você prefere? — Filmes & Animes</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">
+          <div class="logo" aria-hidden="true">★</div>
+          <div>
+            <div class="title">O que você prefere?</div>
+            <div class="subtitle">Filmes & Animes • salvo localmente no seu navegador</div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn" id="btnOpenSetup" type="button">Configurar opções</button>
+          <button class="btn" id="btnExport" type="button">Exportar</button>
+          <button class="btn" id="btnImport" type="button">Importar</button>
+          <button class="btn danger" id="btnReset" type="button">Resetar</button>
+        </div>
+      </header>
+
+      <main class="grid">
+        <section class="card panel">
+          <div class="panelHeader">
+            <div>
+              <div class="panelTitle">Escolha uma opção</div>
+              <div class="panelMeta" id="metaLine">Carregando…</div>
+            </div>
+
+            <div class="panelControls">
+              <label class="selectLabel" for="modeSelect">Modo</label>
+              <select id="modeSelect" class="select">
+                <option value="all">Todos</option>
+                <option value="filme">Só filmes</option>
+                <option value="anime">Só animes</option>
+              </select>
+              <button class="btn ghost" id="btnSkip" type="button">Trocar par</button>
+            </div>
+          </div>
+
+          <div class="arena" id="arena" aria-live="polite">
+            <button class="pick" id="pickA" type="button" aria-label="Escolher a opção da esquerda">
+              <div class="tag" id="tagA">—</div>
+              <div class="pickTitle" id="titleA">—</div>
+              <div class="pickMeta" id="eloA">—</div>
+            </button>
+
+            <div class="versus" aria-hidden="true">
+              <div class="vsLine"></div>
+              <div class="vsBubble">OU</div>
+              <div class="vsLine"></div>
+            </div>
+
+            <button class="pick" id="pickB" type="button" aria-label="Escolher a opção da direita">
+              <div class="tag" id="tagB">—</div>
+              <div class="pickTitle" id="titleB">—</div>
+              <div class="pickMeta" id="eloB">—</div>
+            </button>
+          </div>
+
+          <div class="progressWrap">
+            <div class="progressTop">
+              <div class="progressLabel" id="progressLabel">—</div>
+              <div class="progressHint" id="progressHint">—</div>
+            </div>
+            <div class="progressBar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div class="progressFill" id="progressFill"></div>
+            </div>
+          </div>
+        </section>
+
+        <aside class="side">
+          <section class="card panel">
+            <div class="panelHeader">
+              <div>
+                <div class="panelTitle">Ranking (Elo)</div>
+                <div class="panelMeta" id="rankMeta">—</div>
+              </div>
+            </div>
+
+            <div class="rankList" id="rankList" aria-live="polite"></div>
+          </section>
+
+          <section class="card panel">
+            <div class="panelHeader">
+              <div>
+                <div class="panelTitle">Histórico</div>
+                <div class="panelMeta">Últimas escolhas</div>
+              </div>
+              <button class="btn ghost" id="btnClearHistory" type="button">Limpar</button>
+            </div>
+
+            <div class="historyList" id="historyList"></div>
+          </section>
+        </aside>
+      </main>
+
+      <footer class="footer">
+        <div class="muted">
+          Dica: cole suas opções em “Configurar opções”. Formatos aceitos: uma por linha (ex. <code>anime: Naruto</code>,
+          <code>filme: Matrix</code>) ou JSON (<code>[{"name":"…","kind":"anime"}]</code>).
+        </div>
+      </footer>
+    </div>
+
+    <dialog class="modal" id="setupModal">
+      <form method="dialog" class="modalBody">
+        <div class="modalHeader">
+          <div>
+            <div class="modalTitle">Configurar opções</div>
+            <div class="modalSubtitle">
+              Você pode colar sua lista. O jogo salva automaticamente no seu navegador.
+            </div>
+          </div>
+          <button class="iconBtn" value="cancel" aria-label="Fechar" type="submit">✕</button>
+        </div>
+
+        <div class="modalGrid">
+          <div class="modalCol">
+            <label class="fieldLabel" for="optionsInput">Opções (uma por linha ou JSON)</label>
+            <textarea
+              id="optionsInput"
+              class="textarea"
+              placeholder="anime: Attack on Titan&#10;filme: Interstellar&#10;anime: Fullmetal Alchemist&#10;filme: Parasita"
+              rows="12"
+            ></textarea>
+            <div class="help">
+              - Prefixos reconhecidos: <code>anime:</code> e <code>filme:</code> (sem prefixo = “indefinido”, entra só no modo “Todos”).<br />
+              - Duplicatas são removidas automaticamente.
+            </div>
+          </div>
+
+          <div class="modalCol">
+            <div class="summaryBox">
+              <div class="summaryRow"><span>Total</span><strong id="countTotal">0</strong></div>
+              <div class="summaryRow"><span>Filmes</span><strong id="countFilmes">0</strong></div>
+              <div class="summaryRow"><span>Animes</span><strong id="countAnimes">0</strong></div>
+              <div class="summaryRow"><span>Indef.</span><strong id="countIndef">0</strong></div>
+            </div>
+
+            <div class="previewHeader">
+              <div class="fieldLabel">Prévia (primeiros 30)</div>
+              <button class="btn ghost" id="btnFillExample" type="button">Exemplo</button>
+            </div>
+            <div class="previewList" id="previewList"></div>
+          </div>
+        </div>
+
+        <div class="modalFooter">
+          <button class="btn ghost" value="cancel" type="submit">Cancelar</button>
+          <button class="btn" id="btnApplyOptions" value="default" type="submit">Aplicar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="modal" id="importModal">
+      <form method="dialog" class="modalBody">
+        <div class="modalHeader">
+          <div>
+            <div class="modalTitle">Importar</div>
+            <div class="modalSubtitle">Cole aqui o JSON exportado anteriormente.</div>
+          </div>
+          <button class="iconBtn" value="cancel" aria-label="Fechar" type="submit">✕</button>
+        </div>
+
+        <label class="fieldLabel" for="importInput">JSON</label>
+        <textarea id="importInput" class="textarea" rows="10" placeholder='{"version":1,"items":[...],"ratings":{...}}'></textarea>
+        <div class="modalFooter">
+          <button class="btn ghost" value="cancel" type="submit">Cancelar</button>
+          <button class="btn" id="btnDoImport" value="default" type="submit">Importar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script src="./scripts.js"></script>
+  </body>
+</html>
