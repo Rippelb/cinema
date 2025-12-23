@@ -6,18 +6,23 @@
  * - Exportar / Importar JSON
  */
 
-const STORAGE_KEY = "oqvp_game_v1";
+const STORAGE_KEY = "oqvp_game_tournament_v1";
 const SCHEMA_VERSION = 1;
 
+// Opções padrão (filmes + animes) — conforme sua lista
 const DEFAULT_EXAMPLE_TEXT = [
-  "anime: Attack on Titan",
-  "anime: Fullmetal Alchemist",
-  "anime: One Piece",
-  "anime: Naruto",
-  "filme: Interstellar",
-  "filme: Matrix",
-  "filme: Parasita",
-  "filme: O Poderoso Chefão",
+  "filme: Pearl",
+  "filme: O Silêncio dos Inocentes",
+  "filme: Close",
+  "filme: Ilha do Medo",
+  "filme: O Pior Vizinho do Mundo",
+  "filme: Todo Mundo em Pânico",
+  "filme: O Terminal",
+  "filme: Colega de Quarto",
+  "filme: A Babá",
+  "anime: O Castelo Animado",
+  "anime: Cyberpunk",
+  "anime: Demon Slayer",
 ].join("\n");
 
 function $(id) {
@@ -140,54 +145,57 @@ function pairKey(aId, bId) {
   return aId < bId ? `${aId}|${bId}` : `${bId}|${aId}`;
 }
 
-function expectedScore(ra, rb) {
-  return 1 / (1 + Math.pow(10, (rb - ra) / 400));
-}
-
-function kFactor(games) {
-  // K decai com mais partidas para estabilizar
-  // 40 -> ~20 conforme games cresce
-  const g = Number(games || 0);
-  return clamp(40 / (1 + g / 25), 18, 40);
-}
-
-function applyElo(ratings, games, winnerId, loserId) {
-  const ra = ratings[winnerId] ?? 1000;
-  const rb = ratings[loserId] ?? 1000;
-  const ga = games[winnerId] ?? 0;
-  const gb = games[loserId] ?? 0;
-  const ea = expectedScore(ra, rb);
-  const eb = expectedScore(rb, ra);
-  const ka = kFactor(ga);
-  const kb = kFactor(gb);
-
-  const ra2 = ra + ka * (1 - ea);
-  const rb2 = rb + kb * (0 - eb);
-
-  ratings[winnerId] = Math.round(ra2);
-  ratings[loserId] = Math.round(rb2);
-  games[winnerId] = ga + 1;
-  games[loserId] = gb + 1;
+function shuffleInPlace(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
 }
 
 function makeDefaultState() {
   const items = parseOptionsInput(DEFAULT_EXAMPLE_TEXT);
-  const ratings = {};
-  const games = {};
-  for (const it of items) {
-    ratings[it.id] = 1000;
-    games[it.id] = 0;
-  }
   return {
     version: SCHEMA_VERSION,
     items,
-    ratings,
-    games,
     history: [],
-    compared: {}, // pairKey -> count
-    settings: { mode: "all" },
+    tournament: makeTournament(items),
     stats: { rounds: 0, createdAt: nowMs(), updatedAt: nowMs() },
   };
+}
+
+function makeTournament(items) {
+  const ids = items.map((it) => it.id);
+  shuffleInPlace(ids);
+  const t = {
+    round: 1,
+    active: ids, // ids ainda no torneio
+    eliminated: [], // ids eliminados
+    roundWinners: [],
+    queue: [],
+    current: null,
+    finished: false,
+    championId: null,
+  };
+  buildRound(t);
+  return t;
+}
+
+function buildRound(t) {
+  t.queue = [];
+  t.roundWinners = [];
+  t.current = null;
+
+  const ids = t.active.slice();
+  shuffleInPlace(ids);
+  if (ids.length % 2 === 1) {
+    // bye: último avança automaticamente
+    t.roundWinners.push(ids.pop());
+  }
+  for (let i = 0; i < ids.length; i += 2) {
+    t.queue.push({ a: ids[i], b: ids[i + 1] });
+  }
+  t.current = t.queue.shift() ?? null;
 }
 
 function loadState() {
@@ -200,27 +208,46 @@ function loadState() {
     const items = dedupeItems(Array.isArray(parsed.items) ? parsed.items : []);
     if (items.length < 2) return makeDefaultState();
 
-    const ratings = typeof parsed.ratings === "object" && parsed.ratings ? parsed.ratings : {};
-    const games = typeof parsed.games === "object" && parsed.games ? parsed.games : {};
-    for (const it of items) {
-      if (typeof ratings[it.id] !== "number") ratings[it.id] = 1000;
-      if (typeof games[it.id] !== "number") games[it.id] = 0;
-    }
-
     const history = Array.isArray(parsed.history) ? parsed.history.slice(0, 5000) : [];
-    const compared = typeof parsed.compared === "object" && parsed.compared ? parsed.compared : {};
-    const mode = parsed.settings?.mode;
-    const settings = { mode: mode === "filme" || mode === "anime" ? mode : "all" };
     const stats = {
       rounds: Number(parsed.stats?.rounds || history.length || 0),
       createdAt: Number(parsed.stats?.createdAt || nowMs()),
       updatedAt: Number(parsed.stats?.updatedAt || nowMs()),
     };
 
-    return { version: SCHEMA_VERSION, items, ratings, games, history, compared, settings, stats };
+    const t = parsed.tournament && typeof parsed.tournament === "object" ? parsed.tournament : null;
+    const tournament = hydrateTournament(t, items);
+    return { version: SCHEMA_VERSION, items, history, tournament, stats };
   } catch {
     return makeDefaultState();
   }
+}
+
+function hydrateTournament(t, items) {
+  const idsSet = new Set(items.map((it) => it.id));
+  const safeArr = (x) => (Array.isArray(x) ? x.filter((id) => idsSet.has(id)) : []);
+  const round = Number(t?.round || 1);
+  const active = safeArr(t?.active);
+  const eliminated = safeArr(t?.eliminated);
+  const finished = Boolean(t?.finished);
+  const championId = idsSet.has(t?.championId) ? t.championId : null;
+  const roundWinners = safeArr(t?.roundWinners);
+  const queue = Array.isArray(t?.queue)
+    ? t.queue
+        .filter((p) => p && idsSet.has(p.a) && idsSet.has(p.b) && p.a !== p.b)
+        .map((p) => ({ a: p.a, b: p.b }))
+    : [];
+  const current = t?.current && idsSet.has(t.current.a) && idsSet.has(t.current.b) ? { a: t.current.a, b: t.current.b } : null;
+
+  let out = { round, active, eliminated, roundWinners, queue, current, finished, championId };
+  // Se estiver inconsistente, recria
+  if (out.active.length < 2 && !out.finished) out = makeTournament(items);
+  if (!out.finished && !out.current) {
+    if (out.queue.length > 0) out.current = out.queue.shift();
+    else buildRound(out);
+  }
+  if (out.finished && !out.championId && out.active.length === 1) out.championId = out.active[0];
+  return out;
 }
 
 function saveState(state) {
@@ -233,11 +260,8 @@ function exportState(state) {
     version: SCHEMA_VERSION,
     exportedAt: nowMs(),
     items: state.items,
-    ratings: state.ratings,
-    games: state.games,
     history: state.history,
-    compared: state.compared,
-    settings: state.settings,
+    tournament: state.tournament,
     stats: state.stats,
   };
   return JSON.stringify(payload, null, 2);
@@ -248,99 +272,20 @@ function validateImported(data) {
   const items = dedupeItems(Array.isArray(data.items) ? data.items : []);
   if (items.length < 2) throw new Error("Importação inválida: precisa ter pelo menos 2 opções.");
 
-  const ratings = typeof data.ratings === "object" && data.ratings ? data.ratings : {};
-  const games = typeof data.games === "object" && data.games ? data.games : {};
-  for (const it of items) {
-    if (typeof ratings[it.id] !== "number") ratings[it.id] = 1000;
-    if (typeof games[it.id] !== "number") games[it.id] = 0;
-  }
-
   const history = Array.isArray(data.history) ? data.history.slice(0, 5000) : [];
-  const compared = typeof data.compared === "object" && data.compared ? data.compared : {};
-  const mode = data.settings?.mode;
-  const settings = { mode: mode === "filme" || mode === "anime" ? mode : "all" };
   const stats = {
     rounds: Number(data.stats?.rounds || history.length || 0),
     createdAt: Number(data.stats?.createdAt || nowMs()),
     updatedAt: nowMs(),
   };
 
-  return { version: SCHEMA_VERSION, items, ratings, games, history, compared, settings, stats };
+  const tournament = hydrateTournament(data.tournament, items);
+  return { version: SCHEMA_VERSION, items, history, tournament, stats };
 }
 
-function eligibleItems(state) {
-  const mode = state.settings.mode;
-  if (mode === "filme") return state.items.filter((it) => it.kind === "filme");
-  if (mode === "anime") return state.items.filter((it) => it.kind === "anime");
-  return state.items.slice();
-}
-
-function choosePair(state, lastPairKey) {
-  const items = eligibleItems(state);
-  if (items.length < 2) return null;
-
-  // tenta achar par ainda não comparado (ou pouco comparado), evitando repetir o último
-  const ids = items.map((it) => it.id);
-  const maxTrials = 120;
-  let best = null;
-  let bestScore = Infinity;
-
-  for (let t = 0; t < maxTrials; t++) {
-    const a = ids[Math.floor(Math.random() * ids.length)];
-    let b = a;
-    while (b === a) b = ids[Math.floor(Math.random() * ids.length)];
-
-    const pk = pairKey(a, b);
-    if (pk === lastPairKey) continue;
-
-    const c = Number(state.compared[pk] || 0);
-    // score menor = mais desejável: prioriza pares inéditos
-    const noise = Math.random() * 0.15;
-    const score = c + noise;
-    if (score < bestScore) {
-      bestScore = score;
-      best = { a, b, pk, c };
-      if (c === 0) break; // ótimo, par inédito
-    }
-  }
-
-  if (best) return best;
-
-  // fallback: qualquer par
-  const a = ids[0];
-  const b = ids[1];
-  return { a, b, pk: pairKey(a, b), c: Number(state.compared[pairKey(a, b)] || 0) };
-}
-
-function computeProgress(state) {
-  const items = eligibleItems(state);
-  const n = items.length;
-  const totalPairs = n >= 2 ? (n * (n - 1)) / 2 : 0;
-  let uniqueCompared = 0;
-  for (const k in state.compared) {
-    if (Object.prototype.hasOwnProperty.call(state.compared, k) && Number(state.compared[k] || 0) > 0) {
-      const [a, b] = String(k).split("|");
-      if (!a || !b) continue;
-      // conta somente se ambos pertencem ao pool atual (modo)
-      if (items.some((it) => it.id === a) && items.some((it) => it.id === b)) uniqueCompared++;
-    }
-  }
-  const pct = totalPairs ? Math.round((uniqueCompared / totalPairs) * 100) : 0;
-  return { n, totalPairs, uniqueCompared, pct };
-}
-
-function sortRanking(state) {
-  const items = state.items.slice();
-  items.sort((x, y) => {
-    const rx = state.ratings[x.id] ?? 1000;
-    const ry = state.ratings[y.id] ?? 1000;
-    if (ry !== rx) return ry - rx;
-    const gx = state.games[x.id] ?? 0;
-    const gy = state.games[y.id] ?? 0;
-    if (gy !== gx) return gy - gx;
-    return x.name.localeCompare(y.name, "pt-BR");
-  });
-  return items;
+function remainingItems(state) {
+  const alive = new Set(state.tournament.active);
+  return state.items.filter((it) => alive.has(it.id));
 }
 
 function renderCounts(items) {
@@ -382,10 +327,12 @@ function renderPreview(items) {
 function renderRanking(state) {
   const list = $("rankList");
   list.innerHTML = "";
-  const ranked = sortRanking(state);
-  $("rankMeta").textContent = `${ranked.length} opções • ${state.stats.rounds} rodadas`;
+  const alive = remainingItems(state);
+  alive.sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+  const elim = state.tournament.eliminated.length;
+  $("rankMeta").textContent = `${alive.length} restantes • ${elim} eliminados`;
 
-  ranked.forEach((it, idx) => {
+  alive.forEach((it, idx) => {
     const row = document.createElement("div");
     row.className = "rankItem";
     const left = document.createElement("div");
@@ -407,14 +354,14 @@ function renderRanking(state) {
 
     const right = document.createElement("div");
     right.className = "rankRight";
-    const elo = document.createElement("div");
-    elo.className = "rankElo";
-    elo.textContent = String(state.ratings[it.id] ?? 1000);
-    const games = document.createElement("div");
-    games.className = "rankGames";
-    games.textContent = `${state.games[it.id] ?? 0} jogos`;
-    right.appendChild(elo);
-    right.appendChild(games);
+    const status = document.createElement("div");
+    status.className = "rankElo";
+    status.textContent = "NO JOGO";
+    const round = document.createElement("div");
+    round.className = "rankGames";
+    round.textContent = `rodada ${state.tournament.round}`;
+    right.appendChild(status);
+    right.appendChild(round);
 
     row.appendChild(left);
     row.appendChild(right);
@@ -467,8 +414,29 @@ function renderHistory(state) {
 }
 
 function renderArena(state, currentPair) {
+  const t = state.tournament;
+  if (t.finished && t.championId) {
+    const champ = state.items.find((x) => x.id === t.championId);
+    $("metaLine").textContent = "Campeão definido!";
+    $("pickA").disabled = true;
+    $("pickB").disabled = true;
+    $("tagA").textContent = champ ? kindLabel(champ.kind) : "—";
+    $("titleA").textContent = champ ? champ.name : "—";
+    $("eloA").textContent = "CAMPEÃO";
+    $("tagB").textContent = "—";
+    $("titleB").textContent = "—";
+    $("eloB").textContent = "—";
+
+    $("progressLabel").textContent = "Torneio finalizado";
+    $("progressHint").textContent = champ ? `Campeão: ${champ.name}` : "—";
+    $("progressFill").style.width = "100%";
+    const pb = document.querySelector(".progressBar");
+    if (pb) pb.setAttribute("aria-valuenow", "100");
+    return;
+  }
+
   if (!currentPair) {
-    $("metaLine").textContent = "Você precisa de pelo menos 2 opções no modo selecionado.";
+    $("metaLine").textContent = "Você precisa de pelo menos 2 opções para iniciar o torneio.";
     $("titleA").textContent = "—";
     $("titleB").textContent = "—";
     $("tagA").textContent = "—";
@@ -491,21 +459,26 @@ function renderArena(state, currentPair) {
   $("titleB").textContent = b.name;
   $("tagA").textContent = kindLabel(a.kind);
   $("tagB").textContent = kindLabel(b.kind);
-  $("eloA").textContent = `Elo: ${state.ratings[a.id] ?? 1000} • jogos: ${state.games[a.id] ?? 0}`;
-  $("eloB").textContent = `Elo: ${state.ratings[b.id] ?? 1000} • jogos: ${state.games[b.id] ?? 0}`;
+  $("eloA").textContent = `Rodada ${t.round} • escolha para avançar`;
+  $("eloB").textContent = `Rodada ${t.round} • escolha para avançar`;
 
-  const mode = state.settings.mode;
-  const pool = eligibleItems(state).length;
-  const modeLabel = mode === "filme" ? "Só filmes" : mode === "anime" ? "Só animes" : "Todos";
-  const hintPair = currentPair.c ? `já apareceu ${currentPair.c}x` : "par inédito";
-  $("metaLine").textContent = `${modeLabel} • ${pool} opções • ${hintPair}`;
+  const total = state.items.length;
+  const restam = t.active.length;
+  const elim = t.eliminated.length;
+  const doneInRound = t.roundWinners.length;
+  $("metaLine").textContent = t.finished
+    ? `Campeão definido!`
+    : `Rodada ${t.round} • Restam ${restam}/${total} • Eliminados ${elim}`;
 
-  const prog = computeProgress(state);
-  $("progressLabel").textContent = `Progresso do modo: ${prog.uniqueCompared}/${prog.totalPairs} pares`;
-  $("progressHint").textContent = `${prog.pct}% coberto`;
-  $("progressFill").style.width = `${prog.pct}%`;
+  // Progresso da rodada (aproximado)
+  const played = doneInRound; // winners escolhidos nesta rodada (inclui bye)
+  const totalAdv = Math.ceil(restam / 2);
+  const pct = totalAdv ? Math.round((played / totalAdv) * 100) : 0;
+  $("progressLabel").textContent = t.finished ? "Torneio finalizado" : `Progresso da rodada: ${played}/${totalAdv} avanços`;
+  $("progressHint").textContent = t.finished ? `Campeão: ${state.items.find((x) => x.id === t.championId)?.name || "—"}` : `${pct}%`;
+  $("progressFill").style.width = `${pct}%`;
   const pb = document.querySelector(".progressBar");
-  if (pb) pb.setAttribute("aria-valuenow", String(prog.pct));
+  if (pb) pb.setAttribute("aria-valuenow", String(pct));
 }
 
 function setToastText(text) {
@@ -534,33 +507,53 @@ function main() {
   const importModal = $("importModal");
 
   let state = loadState();
-  let lastPairKey = null;
-  let currentPair = null;
-
-  // init mode
-  $("modeSelect").value = state.settings.mode;
+  let currentPair = state.tournament.current;
 
   function recomputePair(reason) {
-    currentPair = choosePair(state, lastPairKey);
+    currentPair = state.tournament.current;
     renderArena(state, currentPair);
     renderRanking(state);
     renderHistory(state);
     if (reason) $("metaLine").textContent = reason;
   }
 
-  function doChoice(winnerId, loserId) {
-    const pk = pairKey(winnerId, loserId);
-    lastPairKey = pk;
-    state.compared[pk] = Number(state.compared[pk] || 0) + 1;
-    applyElo(state.ratings, state.games, winnerId, loserId);
+  function advanceTournament(winnerId, loserId) {
+    const t = state.tournament;
+    if (t.finished) return;
+
+    // registra eliminação
+    t.eliminated.push(loserId);
+    t.active = t.active.filter((id) => id !== loserId);
+    t.roundWinners.push(winnerId);
+
     state.stats.rounds = Number(state.stats.rounds || 0) + 1;
     state.history.push({
       aId: currentPair?.a ?? winnerId,
       bId: currentPair?.b ?? loserId,
       winnerId,
       ts: nowMs(),
+      round: t.round,
     });
     if (state.history.length > 5000) state.history.splice(0, state.history.length - 5000);
+
+    // próximo confronto da rodada
+    t.current = t.queue.shift() ?? null;
+
+    // terminou a rodada?
+    if (!t.current) {
+      // atualiza "active" para os vencedores da rodada
+      t.active = t.roundWinners.slice();
+
+      if (t.active.length <= 1) {
+        t.finished = true;
+        t.championId = t.active[0] ?? winnerId;
+        t.current = null;
+      } else {
+        t.round += 1;
+        buildRound(t);
+      }
+    }
+
     saveState(state);
     recomputePair();
   }
@@ -568,20 +561,20 @@ function main() {
   // handlers: picks
   $("pickA").addEventListener("click", () => {
     if (!currentPair) return;
-    doChoice(currentPair.a, currentPair.b);
+    advanceTournament(currentPair.a, currentPair.b);
   });
   $("pickB").addEventListener("click", () => {
     if (!currentPair) return;
-    doChoice(currentPair.b, currentPair.a);
+    advanceTournament(currentPair.b, currentPair.a);
   });
   $("btnSkip").addEventListener("click", () => {
-    recomputePair("Par trocado.");
-  });
-  $("modeSelect").addEventListener("change", (e) => {
-    const v = e.target.value;
-    state.settings.mode = v === "filme" || v === "anime" ? v : "all";
+    const t = state.tournament;
+    if (!t.current) return;
+    // joga o confronto atual pro fim da fila e puxa o próximo
+    t.queue.push(t.current);
+    t.current = t.queue.shift() ?? null;
     saveState(state);
-    recomputePair();
+    recomputePair("Confronto trocado.");
   });
 
   // Setup modal
@@ -629,21 +622,10 @@ function main() {
       return;
     }
 
-    // preserva ratings existentes quando possível
-    const newRatings = {};
-    const newGames = {};
-    for (const it of items) {
-      newRatings[it.id] = typeof state.ratings[it.id] === "number" ? state.ratings[it.id] : 1000;
-      newGames[it.id] = typeof state.games[it.id] === "number" ? state.games[it.id] : 0;
-    }
-
     state.items = items;
-    state.ratings = newRatings;
-    state.games = newGames;
-    // zera comparações incompatíveis
-    state.compared = {};
     state.history = [];
     state.stats.rounds = 0;
+    state.tournament = makeTournament(items);
     saveState(state);
     closeDialog(setupModal);
     setToastText("Opções aplicadas e jogo reiniciado.");
@@ -673,10 +655,8 @@ function main() {
       const parsed = JSON.parse($("importInput").value);
       state = validateImported(parsed);
       saveState(state);
-      $("modeSelect").value = state.settings.mode;
       closeDialog(importModal);
       setToastText("Importação concluída.");
-      lastPairKey = null;
       recomputePair();
     } catch (err) {
       setToastText(`Erro ao importar: ${err?.message || String(err)}`);
@@ -689,9 +669,7 @@ function main() {
     if (!ok) return;
     state = makeDefaultState();
     saveState(state);
-    $("modeSelect").value = state.settings.mode;
     setToastText("Resetado. Exemplo carregado.");
-    lastPairKey = null;
     recomputePair();
   });
 
